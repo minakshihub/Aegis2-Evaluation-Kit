@@ -1,0 +1,59 @@
+name: Verify Aegis Phase 2 72-Hour Trial
+
+on:
+  workflow_dispatch:
+
+jobs:
+  test-linux:
+    runs-on: ubuntu-latest
+    timeout-minutes: 3
+    steps:
+      - name: Checkout Evaluation Kit
+        uses: actions/checkout@v4
+
+      - name: Run Firewall Daemon & Synthetic Swarm (Linux x86_64)
+        run: |
+          chmod +x aegis2_trial_linux
+          ./aegis2_trial_linux > aegis_daemon.log 2>&1 &
+          AEGIS_PID=$!
+          sleep 2
+
+          echo "=== Running Synthetic Swarm ==="
+          python3 aegis_synthetic_swarm.py
+          sleep 1
+
+          kill $AEGIS_PID 2>/dev/null || true
+          wait $AEGIS_PID 2>/dev/null || true
+
+          echo "=== Aegis Daemon Output ==="
+          cat aegis_daemon.log
+          echo "=== aegis_telemetry.log (last 20 lines) ==="
+          test -f aegis_telemetry.log
+          tail -n 20 aegis_telemetry.log
+
+  test-mac:
+    runs-on: macos-15
+    timeout-minutes: 3
+    steps:
+      - name: Checkout Evaluation Kit
+        uses: actions/checkout@v4
+
+      - name: Run Firewall Daemon & Synthetic Swarm (macOS arm64)
+        run: |
+          chmod +x aegis2_trial_mac
+          ./aegis2_trial_mac > aegis_daemon.log 2>&1 &
+          AEGIS_PID=$!
+          sleep 2
+
+          echo "=== Running Synthetic Swarm ==="
+          python3 aegis_synthetic_swarm.py
+          sleep 1
+
+          kill $AEGIS_PID 2>/dev/null || true
+          wait $AEGIS_PID 2>/dev/null || true
+
+          echo "=== Aegis Daemon Output ==="
+          cat aegis_daemon.log
+          echo "=== aegis_telemetry.log (last 20 lines) ==="
+          test -f aegis_telemetry.log
+          tail -n 20 aegis_telemetry.log
